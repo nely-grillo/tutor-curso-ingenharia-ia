@@ -49,6 +49,11 @@ def chunks_do_resumo(aula: Aula) -> list[Chunk]:
     return chunks
 
 
+def inicio_fala(texto: str, palavras: int = 8) -> str:
+    """Primeiras palavras do trecho: servem para achar o ponto com Ctrl+F."""
+    return " ".join(texto.split()[:palavras])
+
+
 def chunks_da_transcricao(aula: Aula, tamanho_alvo: int = TAMANHO_ALVO) -> list[Chunk]:
     chunks: list[Chunk] = []
     trechos = aula.transcricao
@@ -67,6 +72,9 @@ def chunks_da_transcricao(aula: Aula, tamanho_alvo: int = TAMANHO_ALVO) -> list[
             "tipo": "transcricao",
             "horario_inicio": grupo[0].horario,
             "horario_fim": grupo[-1].horario,
+            "minuto_inicio": grupo[0].minuto,
+            "minuto_fim": grupo[-1].minuto,
+            "inicio_fala": inicio_fala(grupo[0].texto),
         }
         chunks.append(Chunk(_id(aula.modulo, aula.numero, "transc", i), texto, meta))
 
@@ -83,9 +91,15 @@ def chunks_da_aula(aula: Aula) -> list[Chunk]:
 
 
 def citacao(meta: dict) -> str:
-    """Texto curto da fonte, ex.: 'Aula 10 (16:52–16:55)' ou 'Aula 10 — resumo: Testes'."""
+    """Fonte do chunk, ex.:
+    'Aula 10, resumo: Testes e verificação'
+    'Aula 10, ~min 4–5 (16:56–16:57): "o teste de criptografia verifica se..."'
+    """
     base = f"Aula {meta['aula']:02d}"
     if meta["tipo"] == "resumo":
         return f"{base}, resumo: {meta['secao']}"
-    ini, fim = meta["horario_inicio"], meta["horario_fim"]
-    return f"{base} ({ini})" if ini == fim else f"{base} ({ini}–{fim})"
+    mi, mf = meta["minuto_inicio"], meta["minuto_fim"]
+    hi, hf = meta["horario_inicio"], meta["horario_fim"]
+    minutos = f"~min {mi}" if mi == mf else f"~min {mi}–{mf}"
+    horarios = hi if hi == hf else f"{hi}–{hf}"
+    return f'{base}, {minutos} ({horarios}): "{meta["inicio_fala"]}..."'

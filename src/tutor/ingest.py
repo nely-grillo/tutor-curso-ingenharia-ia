@@ -28,10 +28,16 @@ class SecaoResumo:
     linhas: list[str] = field(default_factory=list)
 
 
+# Saltos maiores que isso entre horários seguidos são tratados como pausa.
+# No módulo 3 (sem pausas) os saltos ficaram entre 0 e 2 minutos.
+LIMITE_PAUSA_MIN = 2
+
+
 @dataclass
 class TrechoTranscricao:
     horario: str
     texto: str
+    minuto: int = 0  # posição estimada no vídeo, descontando pausas
 
 
 @dataclass
@@ -44,6 +50,7 @@ class Aula:
     introducao: str = ""
     secoes: list[SecaoResumo] = field(default_factory=list)
     transcricao: list[TrechoTranscricao] = field(default_factory=list)
+    pausas_detectadas: int = 0
 
 
 def numero_da_aula(caminho: Path) -> int | None:
@@ -68,6 +75,31 @@ def remover_sobreposicao(anterior: str, atual: str, minimo: int = 20) -> str:
             if a.endswith(b[desloc : desloc + tam]):
                 return atual[desloc + tam :].lstrip(" .,;")
     return atual
+
+
+def _em_minutos(horario: str) -> int:
+    h, m = map(int, horario.split(":"))
+    return h * 60 + m
+
+
+def calcular_minutos(trechos: list[TrechoTranscricao]) -> int:
+    """Preenche `minuto` de cada trecho e retorna quantas pausas foram detectadas.
+
+    O horário do Twindmin é o do relógio. Somamos a diferença entre horários
+    seguidos; se o salto passa de LIMITE_PAUSA_MIN, o vídeo estava pausado e
+    contamos só 1 minuto. `% 1440` trata aulas que passam da meia-noite.
+    """
+    pausas = 0
+    minuto = 0
+    for i, t in enumerate(trechos):
+        if i > 0:
+            salto = (_em_minutos(t.horario) - _em_minutos(trechos[i - 1].horario)) % 1440
+            if salto > LIMITE_PAUSA_MIN:
+                salto = 1
+                pausas += 1
+            minuto += salto
+        t.minuto = minuto
+    return pausas
 
 
 def ler_aula(caminho: Path, modulo: str) -> Aula:
@@ -111,6 +143,7 @@ def ler_aula(caminho: Path, modulo: str) -> Aula:
         else:
             intro.append(texto)
 
+    aula.pausas_detectadas = calcular_minutos(aula.transcricao)
     aula.introducao = "\n".join(intro)
     if not aula.titulo:
         aula.titulo = caminho.stem

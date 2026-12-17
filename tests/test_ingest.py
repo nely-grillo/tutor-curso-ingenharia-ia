@@ -1,7 +1,7 @@
 from pathlib import Path
 
 from tutor.chunking import citacao, chunks_da_transcricao
-from tutor.ingest import Aula, TrechoTranscricao, RE_HORARIO, numero_da_aula, remover_sobreposicao
+from tutor.ingest import calcular_minutos, Aula, TrechoTranscricao, RE_HORARIO, numero_da_aula, remover_sobreposicao
 
 
 def test_horario_com_e_sem_hifen():
@@ -30,4 +30,18 @@ def test_chunks_transcricao_com_sobreposicao_e_citacao():
                 transcricao=[TrechoTranscricao(f"16:{50+i}", "x" * 600) for i in range(5)])
     chunks = chunks_da_transcricao(aula, tamanho_alvo=1300)
     assert [c.metadados["horario_inicio"] for c in chunks] == ["16:50", "16:51", "16:52", "16:53"]
-    assert citacao(chunks[0].metadados) == "Aula 10 (16:50–16:51)"
+    calcular_minutos(aula.transcricao)
+    chunks = chunks_da_transcricao(aula, tamanho_alvo=1300)
+    assert citacao(chunks[0].metadados) == 'Aula 10, ~min 0–1 (16:50–16:51): "' + "x" * 600 + '..."'
+
+
+def test_pausa_longa_conta_um_minuto():
+    t = [TrechoTranscricao(h, "a") for h in ["20:10", "20:11", "20:25", "20:26", "20:28"]]
+    assert calcular_minutos(t) == 1
+    assert [x.minuto for x in t] == [0, 1, 2, 3, 5]
+
+
+def test_virada_da_meia_noite():
+    t = [TrechoTranscricao(h, "a") for h in ["23:59", "00:00"]]
+    assert calcular_minutos(t) == 0
+    assert t[1].minuto == 1
