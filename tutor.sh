@@ -63,6 +63,26 @@ rodar() { (cd "$RAIZ" && "$PY" -m tutor "$@"); }
 indexar() { echo ">> Indexando: $1"; rodar indexar "$1"; }
 resumir() { echo ">> Resumindo: $1"; rodar resumir "$1"; }
 
+# Interface web. "headless" evita a pergunta de e-mail que o Streamlit faz na
+# primeira execução; em troca, abrimos o navegador nós mesmos quando o
+# servidor responder.
+abrir_app() {
+  local porta=8501 url="http://localhost:8501"
+  (
+    for _ in $(seq 1 30); do
+      if curl -s -o /dev/null "$url"; then
+        xdg-open "$url" >/dev/null 2>&1 || true
+        break
+      fi
+      sleep 1
+    done
+  ) &
+  echo ">> Interface em $url (Ctrl+C para fechar)"
+  cd "$RAIZ" && exec "$RAIZ/.venv/bin/streamlit" run app.py \
+    --server.headless=true --server.address=localhost --server.port="$porta" \
+    --browser.gatherUsageStats=false "$@"
+}
+
 menu() {
   local PS3="Escolha: "
   select op in "Indexar módulo" "Resumir módulo" "Indexar + resumir" "Perguntar" "Listar módulos" "Abrir interface web" "Sair"; do
@@ -88,8 +108,7 @@ case "$cmd" in
   tudo)      m="$(modulo_ou_menu "${1:-}")"; indexar "$m"; resumir "$m" ;;
   perguntar) [[ -n "${1:-}" ]] || erro 'uso: ./tutor.sh perguntar "sua pergunta"'; rodar perguntar "$@" ;;
   modulos)   listar_modulos ;;
-  app)       cd "$RAIZ" && exec "$RAIZ/.venv/bin/streamlit" run app.py \
-               --server.address=localhost --browser.gatherUsageStats=false "$@" ;;
+  app)       abrir_app "$@" ;;
   -h|--help|ajuda) sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//' ;;
   *) erro "comando desconhecido: $cmd (use ./tutor.sh ajuda)" ;;
 esac
