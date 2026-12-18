@@ -7,7 +7,7 @@ Base de conhecimento viva do curso: gera um resumo padronizado por módulo e um 
 - [x] Divisão em trechos (chunks) com metadados para citação
 - [x] Embeddings (Gemini `gemini-embedding-001`) + Chroma local, com indexação incremental (hash por trecho)
 - [x] Tutor com citação (Gemini `gemini-3.5-flash-lite`), linha de comando
-- [ ] Resumo do módulo no template padrão
+- [x] Resumo do módulo no template padrão (extração por aula em JSON + consolidação), salvo em `data/resumos/`
 
 ## Como rodar
 ```bash
@@ -21,6 +21,7 @@ cp .env.example .env   # preencha a chave e a pasta dos materiais
 ```bash
 export PYTHONPATH=src
 .venv/bin/python -m tutor indexar "3 - Model Context Protocol (MCP)"
+.venv/bin/python -m tutor resumir "3 - Model Context Protocol (MCP)"
 .venv/bin/python -m tutor perguntar "Qual a diferença entre MCP e function calling?"
 ```
 

@@ -1,6 +1,7 @@
 """Linha de comando.
 
   python -m tutor indexar "3 - Model Context Protocol (MCP)"
+  python -m tutor resumir "3 - Model Context Protocol (MCP)"
   python -m tutor perguntar "Qual a diferença entre MCP e function calling?"
 """
 
@@ -24,7 +25,18 @@ def main() -> None:
     q = sub.add_parser("perguntar", help="faz uma pergunta ao tutor")
     q.add_argument("pergunta")
     q.add_argument("-k", type=int, default=6, help="quantos trechos recuperar")
+    r = sub.add_parser("resumir", help="gera o resumo do módulo no template padrão")
+    r.add_argument("modulo")
     args = p.parse_args()
+
+    if args.cmd == "resumir":
+        from tutor.resumo import gerar_resumo
+
+        pasta = config.MATERIAIS_DIR / args.modulo
+        if not pasta.is_dir():
+            raise SystemExit(f"Pasta não encontrada: {pasta}")
+        print(gerar_resumo(pasta))
+        return
 
     if args.cmd == "indexar":
         from tutor.indice import indexar_modulo

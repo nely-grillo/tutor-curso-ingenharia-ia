@@ -71,3 +71,20 @@ def gerar(prompt: str, sistema: str) -> str:
         )
     )
     return resp.text or ""
+
+
+def gerar_json(prompt: str, sistema: str, schema):
+    """Saída estruturada: o Gemini devolve JSON validado contra um modelo Pydantic."""
+    resp = _com_retentativa(
+        lambda: cliente().models.generate_content(
+            model=config.MODELO_LLM,
+            contents=prompt,
+            config=types.GenerateContentConfig(
+                system_instruction=sistema,
+                temperature=0.2,
+                response_mime_type="application/json",
+                response_schema=schema,
+            ),
+        )
+    )
+    return schema.model_validate_json(resp.text)
