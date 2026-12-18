@@ -157,8 +157,21 @@ def ler_modulo(pasta: Path) -> list[Aula]:
     são ignorados: o tutor usa somente as aulas.
     """
     modulo = pasta.name
+    # rglob: alguns módulos guardam as aulas em subpastas (ex.: "Resumos e
+    # transcrições"). Pastas de código (node_modules) e arquivos temporários
+    # do Word ("~$...") são ignorados.
     arquivos = sorted(
-        (f for f in pasta.glob("*.docx") if numero_da_aula(f) is not None),
+        (
+            f
+            for f in pasta.rglob("*.docx")
+            if numero_da_aula(f) is not None
+            and "node_modules" not in f.parts
+            and not f.name.startswith("~$")
+        ),
         key=numero_da_aula,
     )
+    numeros = [numero_da_aula(f) for f in arquivos]
+    repetidos = sorted({n for n in numeros if numeros.count(n) > 1})
+    if repetidos:
+        raise ValueError(f"Aulas com número repetido em {pasta.name}: {repetidos}")
     return [ler_aula(f, modulo) for f in arquivos]

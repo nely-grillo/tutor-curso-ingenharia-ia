@@ -271,7 +271,7 @@ def ler_leituras(pasta: Path) -> list[str]:
     """Títulos das indicações ("Indicação N: ...") do arquivo de leituras, se existir."""
     from docx import Document
 
-    arq = next((f for f in pasta.glob("*.docx") if "indica" in f.name.lower()), None)
+    arq = next((f for f in pasta.rglob("*.docx") if "indica" in f.name.lower() and "node_modules" not in f.parts), None)
     if arq is None:
         return []
     return [p.text.strip().split(":", 1)[1].strip()
