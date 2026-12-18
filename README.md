@@ -7,6 +7,8 @@ Base de conhecimento viva do curso: gera um resumo padronizado por módulo e um 
 - [x] Divisão em trechos (chunks) com metadados para citação
 - [x] Embeddings (Gemini `gemini-embedding-001`) + Chroma local, com indexação incremental (hash por trecho)
 - [x] Tutor com citação (Gemini `gemini-3.5-flash-lite`), linha de comando
+- [x] Flashcards com revisão espaçada (1, 3, 7, 21 dias)
+- [x] Interface web (Streamlit)
 - [x] Resumo do módulo no template padrão (extração por aula em JSON + consolidação), salvo em `data/resumos/`
 
 ## Como rodar
@@ -16,6 +18,17 @@ python3.14 -m venv .venv
 cp .env.example .env   # preencha a chave e a pasta dos materiais
 .venv/bin/pytest
 ```
+
+## Interface web
+```bash
+./tutor.sh app      # abre http://localhost:8501
+```
+Abas: **Perguntar** (tutor com fontes), **Resumos** (lê `data/resumos/`) e **Revisão** (flashcards).
+
+### Flashcards e revisão espaçada
+- Gerados sem IA (custo zero) a partir dos conceitos e do glossário extraídos pelo `resumir`.
+- Revisões nos dias 1, 3, 7 e 21 após o primeiro estudo; "Não lembrei" volta ao início.
+- Até 15 cartões novos por dia. Progresso em `data/revisao.db` (SQLite local).
 
 ## Uso rápido (script)
 ```bash

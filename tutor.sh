@@ -8,6 +8,7 @@
 #   ./tutor.sh tudo     [módulo]  indexar + resumir
 #   ./tutor.sh perguntar "pergunta"
 #   ./tutor.sh modulos            lista os módulos encontrados
+#   ./tutor.sh app                abre a interface web (perguntar, resumos, revisão)
 #
 # Sem [módulo], o script mostra a lista de pastas para você escolher.
 # Os módulos ficam em MATERIAIS_DIR (definido no .env).
@@ -64,14 +65,15 @@ resumir() { echo ">> Resumindo: $1"; rodar resumir "$1"; }
 
 menu() {
   local PS3="Escolha: "
-  select op in "Indexar módulo" "Resumir módulo" "Indexar + resumir" "Perguntar" "Listar módulos" "Sair"; do
+  select op in "Indexar módulo" "Resumir módulo" "Indexar + resumir" "Perguntar" "Listar módulos" "Abrir interface web" "Sair"; do
     case "$REPLY" in
       1) m="$(escolher_modulo)"; indexar "$m"; break ;;
       2) m="$(escolher_modulo)"; resumir "$m"; break ;;
       3) m="$(escolher_modulo)"; indexar "$m"; resumir "$m"; break ;;
       4) read -rp "Pergunta: " q; rodar perguntar "$q"; break ;;
       5) listar_modulos; break ;;
-      6) exit 0 ;;
+      6) exec "$0" app ;;
+      7) exit 0 ;;
       *) echo "Opção inválida." ;;
     esac
   done
@@ -86,6 +88,8 @@ case "$cmd" in
   tudo)      m="$(modulo_ou_menu "${1:-}")"; indexar "$m"; resumir "$m" ;;
   perguntar) [[ -n "${1:-}" ]] || erro 'uso: ./tutor.sh perguntar "sua pergunta"'; rodar perguntar "$@" ;;
   modulos)   listar_modulos ;;
-  -h|--help|ajuda) sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//' ;;
+  app)       cd "$RAIZ" && exec "$RAIZ/.venv/bin/streamlit" run app.py \
+               --server.address=localhost --browser.gatherUsageStats=false "$@" ;;
+  -h|--help|ajuda) sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//' ;;
   *) erro "comando desconhecido: $cmd (use ./tutor.sh ajuda)" ;;
 esac
