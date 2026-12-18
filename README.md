@@ -17,7 +17,17 @@ cp .env.example .env   # preencha a chave e a pasta dos materiais
 .venv/bin/pytest
 ```
 
-## Uso
+## Uso rápido (script)
+```bash
+./tutor.sh                         # menu interativo
+./tutor.sh modulos                 # lista os módulos em MATERIAIS_DIR
+./tutor.sh tudo "2- Api de IA Generativa e Prompt Engineering"   # indexar + resumir
+./tutor.sh perguntar "O que é prompt chaining?"
+./tutor.sh ajuda
+```
+Sem o nome do módulo, o script mostra a lista para escolher.
+
+## Uso (comandos Python)
 ```bash
 export PYTHONPATH=src
 .venv/bin/python -m tutor indexar "3 - Model Context Protocol (MCP)"
