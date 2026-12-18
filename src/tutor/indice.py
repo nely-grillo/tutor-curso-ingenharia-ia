@@ -48,14 +48,19 @@ def indexar_modulo(pasta: Path) -> dict:
 
     if removidos:
         col.delete(ids=removidos)
-    if novos:
-        vetores = gemini.embeddings([c.texto for c in novos], "RETRIEVAL_DOCUMENT")
+    # Grava lote a lote: se a cota acabar no meio, o que já foi processado
+    # fica salvo e a próxima execução continua de onde parou.
+    lote = gemini.LOTE_EMBEDDING
+    for i in range(0, len(novos), lote):
+        parte = novos[i : i + lote]
+        vetores = gemini.embeddings([c.texto for c in parte], "RETRIEVAL_DOCUMENT")
         col.upsert(
-            ids=[c.id for c in novos],
-            documents=[c.texto for c in novos],
+            ids=[c.id for c in parte],
+            documents=[c.texto for c in parte],
             embeddings=vetores,
-            metadatas=[c.metadados | {"hash": _hash(c.texto)} for c in novos],
+            metadatas=[c.metadados | {"hash": _hash(c.texto)} for c in parte],
         )
+        log.info("Indexados %d/%d trechos novos", min(i + lote, len(novos)), len(novos))
     resumo = {"modulo": modulo, "total": len(chunks), "indexados": len(novos),
               "inalterados": len(chunks) - len(novos), "removidos": len(removidos)}
     log.info("Indexação: %s", resumo)
